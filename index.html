@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Speedtest Clone</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #0f1419 0%, #1a2332 100%);
+            color: white;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .app {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .logo {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(45deg, #00d4ff, #0095ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        .tagline {
+            color: #8892b0;
+            font-size: 1.1rem;
+        }
+
+        .main-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 40px;
+            width: 100%;
+            max-width: 1200px;
+        }
+
+        .speedometer-container {
+            position: relative;
+            width: 400px;
+            height: 400px;
+            margin: 20px 0;
+        }
+
+        .speedometer {
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+
+        .gauge-bg {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: conic-gradient(
+                from 180deg,
+                #1e293b 0deg,
+                #334155 60deg,
+                #475569 120deg,
+                #64748b 180deg,
+                #94a3b8 240deg,
+                #cbd5e1 300deg,
+                #e2e8f0 360deg
+            );
+            position: relative;
+            overflow: hidden;
+        }
+
+        .gauge-bg::before {
+            content: '';
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            bottom: 20px;
+            background: #1a2332;
+            border-radius: 50%;
+        }
+
+        .speed-display {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            z-index: 10;
+        }
+
+        .speed-number {
+            font-size: 4rem;
+            font-weight: 700;
+            line-height: 1;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #00d4ff, #0095ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .speed-unit {
+            font-size: 1.2rem;
+            color: #8892b0;
+            margin-bottom: 20px;
+        }
+
+        .test-type {
+            font-size: 1rem;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .needle {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 4px;
+            height: 150px;
+            background: linear-gradient(to top, #ff6b6b, #ff8e8e);
+            transform-origin: bottom center;
+            transform: translate(-50%, -100%) rotate(0deg);
+            border-radius: 2px;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 5;
+        }
+
+        .needle::after {
+            content: '';
+            position: absolute;
+            bottom: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 16px;
+            height: 16px;
+            background: #ff6b6b;
+            border-radius: 50%;
+            border: 3px solid #1a2332;
+        }
+
+        .metrics {
+            display: flex;
+            gap: 60px;
+            margin: 40px 0;
+        }
+
+        .metric {
+            text-align: center;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            backdrop-filter: blur(10px);
+            min-width: 120px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .metric-icon {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+
+        .metric-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .metric-label {
+            color: #8892b0;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .download { color: #00d4ff; }
+        .upload { color: #ff6b6b; }
+        .ping { color: #ffd93d; }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .start-button {
+            background: linear-gradient(45deg, #00d4ff, #0095ff);
+            border: none;
+            color: white;
+            font-size: 1.2rem;
+            font-weight: 600;
+            padding: 16px 48px;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .start-button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0, 212, 255, 0.3);
+        }
+
+        .start-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .start-button.testing {
+            background: linear-gradient(45deg, #ff6b6b, #ff8e8e);
+        }
+
+        .server-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 12px 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .server-select {
+            background: transparent;
+            border: none;
+            color: white;
+            font-size: 1rem;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .progress-bar {
+            width: 300px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 2px;
+            overflow: hidden;
+            margin-top: 20px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00d4ff, #0095ff);
+            width: 0%;
+            transition: width 0.3s ease;
+            border-radius: 2px;
+        }
+
+        .results-history {
+            margin-top: 60px;
+            width: 100%;
+            max-width: 800px;
+        }
+
+        .history-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .history-metrics {
+            display: flex;
+            gap: 30px;
+        }
+
+        .history-metric {
+            text-align: center;
+        }
+
+        .history-value {
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        .history-label {
+            font-size: 0.8rem;
+            color: #8892b0;
+            text-transform: uppercase;
+        }
+
+        .history-date {
+            color: #64748b;
+            font-size: 0.9rem;
+        }
+
+        .info-panel {
+            margin-top: 40px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            text-align: center;
+            max-width: 600px;
+        }
+
+        .info-panel h3 {
+            color: #00d4ff;
+            margin-bottom: 10px;
+        }
+
+        .info-panel p {
+            color: #8892b0;
+            line-height: 1.6;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .testing .speedometer {
+            animation: pulse 2s infinite;
+        }
+
+        .error-message {
+            background: rgba(255, 107, 107, 0.1);
+            border: 1px solid rgba(255, 107, 107, 0.3);
+            color: #ff6b6b;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        @media (max-width: 768px) {
+            .speedometer-container {
+                width: 300px;
+                height: 300px;
+            }
+
+            .speed-number {
+                font-size: 3rem;
+            }
+
+            .metrics {
+                flex-direction: column;
+                gap: 20px;
+            }
+
+            .main-container {
+                gap: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="app" class="app">
+        <div class="header">
+            <h1 class="logo">Speedtest</h1>
+            <p class="tagline">Internet Speed Test</p>
+        </div>
+
+        <div class="main-container">
+            <div class="speedometer-container" :class="{ testing: isTestRunning }">
+                <div class="speedometer">
+                    <div class="gauge-bg"></div>
+                    <div class="needle" :style="{ transform: `translate(-50%, -100%) rotate(${needleRotation}deg)` }"></div>
+                    <div class="speed-display">
+                        <div class="speed-number">{{ displaySpeed }}</div>
+                        <div class="speed-unit">Mbps</div>
+                        <div class="test-type">{{ currentTestType }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="metrics">
+                <div class="metric download">
+                    <div class="metric-icon">⬇️</div>
+                    <div class="metric-value">{{ downloadSpeed }}</div>
+                    <div class="metric-label">Download</div>
+                </div>
+                <div class="metric upload">
+                    <div class="metric-icon">⬆️</div>
+                    <div class="metric-value">{{ uploadSpeed }}</div>
+                    <div class="metric-label">Upload</div>
+                </div>
+                <div class="metric ping">
+                    <div class="metric-icon">📡</div>
+                    <div class="metric-value">{{ pingValue }}</div>
+                    <div class="metric-label">Ping</div>
+                </div>
+            </div>
+
+            <div class="controls">
+                <div class="server-info">
+                    <span>🌐</span>
+                    <select class="server-select" v-model="selectedServer">
+                        <option v-for="server in servers" :key="server.id" :value="server">
+                            {{ server.name }}
+                        </option>
+                    </select>
+                </div>
+
+                <button 
+                    class="start-button" 
+                    :class="{ testing: isTestRunning }"
+                    @click="startTest" 
+                    :disabled="isTestRunning"
+                >
+                    {{ isTestRunning ? 'Testing...' : 'GO' }}
+                </button>
+
+                <div class="progress-bar" v-if="isTestRunning">
+                    <div class="progress-fill" :style="{ width: testProgress + '%' }"></div>
+                </div>
+
+                <div class="error-message" v-if="errorMessage">
+                    {{ errorMessage }}
+                </div>
+            </div>
+
+            <div class="info-panel">
+                <h3>How it works</h3>
+                <p>This speed test measures your actual internet connection by downloading and uploading test data to real servers. The ping test measures latency to various endpoints, while download and upload tests transfer actual data to calculate your connection speed.</p>
+            </div>
+
+            <div class="results-history" v-if="testHistory.length > 0">
+                <h3 class="history-title">Recent Tests</h3>
+                <div class="history-item" v-for="test in testHistory.slice().reverse()" :key="test.id">
+                    <div class="history-metrics">
+                        <div class="history-metric download">
+                            <div class="history-value">{{ test.download }}</div>
+                            <div class="history-label">Down</div>
+                        </div>
+                        <div class="history-metric upload">
+                            <div class="history-value">{{ test.upload }}</div>
+                            <div class="history-label">Up</div>
+                        </div>
+                        <div class="history-metric ping">
+                            <div class="history-value">{{ test.ping }}</div>
+                            <div class="history-label">Ping</div>
+                        </div>
+                    </div>
+                    <div class="history-date">{{ test.date }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+const { createApp, ref, onMounted } = Vue;
+
+createApp({
+  setup() {
+    const isTestRunning = ref(false);
+    const testProgress = ref(0);
+    const currentTestType = ref('Ready');
+    const downloadSpeed = ref('--');
+    const uploadSpeed = ref('--');
+    const pingValue = ref('--');
+    const displaySpeed = ref(0);
+    const needleRotation = ref(-90);
+    const testHistory = ref([]);
+    const errorMessage = ref('');
+
+    const servers = ref([
+      { id: 1, name: 'CDN Test Server', host: 'https://cdnjs.cloudflare.com' },
+      { id: 2, name: 'GitHub CDN', host: 'https://raw.githubusercontent.com' },
+      { id: 3, name: 'jQuery CDN', host: 'https://code.jquery.com' },
+      { id: 4, name: 'Google APIs', host: 'https://ajax.googleapis.com' },
+      { id: 5, name: 'JSDelivr CDN', host: 'https://cdn.jsdelivr.net' }
+    ]);
+    const selectedServer = ref(servers.value[0]);
+
+    // --- helpers ---
+    const MAX_RANDOM_BYTES = 65536; // most browsers enforce this
+    const chunkedGetRandomValues = (arr) => {
+      if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+        let offset = 0;
+        while (offset < arr.length) {
+          const chunk = Math.min(MAX_RANDOM_BYTES, arr.length - offset);
+          crypto.getRandomValues(arr.subarray(offset, offset + chunk));
+          offset += chunk;
+        }
+      } else {
+        // fallback
+        for (let i = 0; i < arr.length; i++) arr[i] = Math.floor(Math.random() * 256);
+      }
+    };
+
+    // pre-generate buffers for uploads (sizes in KB)
+    const sizesKB = [64, 256, 1024]; // 64KB, 256KB, 1MB - conservative & reusable
+    const uploadBuffers = {};
+    for (const kb of sizesKB) {
+      const bytes = Math.max(1, Math.round(kb * 1024));
+      const arr = new Uint8Array(bytes);
+      chunkedGetRandomValues(arr);
+      uploadBuffers[kb] = arr; // reuse
+    }
+
+    // log-scale needle mapping to support wide ranges (0 -> 1Gbps)
+    const calculateNeedleRotation = (speedMbps) => {
+      const minAngle = -90;
+      const maxAngle = 90;
+      if (!isFinite(speedMbps) || speedMbps <= 0) return minAngle;
+      const maxRangeMbps = 1000; // 1 Gbps top (tune if you want)
+      // normalized using log10 to compress high values
+      const ratio = Math.log10(speedMbps + 1) / Math.log10(maxRangeMbps + 1);
+      const clamped = Math.min(Math.max(ratio, 0), 1);
+      return minAngle + clamped * (maxAngle - minAngle);
+    };
+
+    // compute median of an array
+    const median = (arr) => {
+      if (!arr.length) return null;
+      const s = arr.slice().sort((a, b) => a - b);
+      const mid = Math.floor(s.length / 2);
+      return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+    };
+
+    // --- ping: in-browser "ping" is an HTTP RTT measurement (not ICMP)
+    // we do multiple sequential requests to several endpoints and take median
+    const measurePing = async () => {
+      currentTestType.value = 'Ping';
+      pingValue.value = '--';
+      const endpoints = [
+        'https://www.google.com/generate_204',
+        'https://www.gstatic.com/generate_204',
+        'https://httpbin.org/get',
+        'https://cloudflare.com/cdn-cgi/trace'
+      ];
+      const allResults = [];
+
+      // For each endpoint try up to 4 times sequentially
+      for (const ep of endpoints) {
+        const results = [];
+        for (let i = 0; i < 4; i++) {
+          try {
+            const controller = new AbortController();
+            const tid = setTimeout(() => controller.abort(), 4000);
+            const start = performance.now();
+            // HEAD is preferable for minimal payload, but many servers reject HEAD CORS;
+            // GET with no-cache is more compatible.
+            await fetch(ep + (ep.includes('?') ? '&' : '?') + 't=' + Date.now(), {
+              method: 'GET',
+              cache: 'no-cache',
+              signal: controller.signal,
+              credentials: 'omit' // keep it simple
+            });
+            clearTimeout(tid);
+            const ms = Math.max(1, Math.round(performance.now() - start));
+            results.push(ms);
+            // small pause between tries
+            await new Promise((r) => setTimeout(r, 120));
+          } catch (err) {
+            // ignore single failures
+          }
+        }
+        if (results.length) {
+          // use median of this endpoint and push to allResults
+          allResults.push(median(results));
+        }
+        // stop early if we already have several good samples
+        if (allResults.length >= 3) break;
+      }
+
+      if (!allResults.length) {
+        throw new Error('Ping failed — likely CORS or network issue making RTT measurement impossible from the browser.');
+      }
+
+      const final = Math.round(median(allResults));
+      pingValue.value = final + ' ms';
+      return final;
+    };
+
+    // --- download measurement: stream files, count bytes and time precisely
+    const measureDownloadSpeed = async () => {
+      currentTestType.value = 'Download';
+      downloadSpeed.value = '--';
+      displaySpeed.value = 0;
+      needleRotation.value = -90;
+      testProgress.value = 0;
+
+      const testFiles = [
+        'https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js',
+        'https://cdnjs.cloudflare.com/ajax/libs/lodash.js/4.17.21/lodash.min.js',
+        'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js'
+      ];
+
+      let totalBytes = 0;
+      let totalSeconds = 0;
+      let progress = 0;
+
+      for (const fileUrl of testFiles) {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 20000);
+        const start = performance.now();
+
+        let response;
+        try {
+          response = await fetch(fileUrl + '?t=' + Date.now(), {
+            cache: 'no-cache',
+            signal: controller.signal
+          });
+        } catch (err) {
+          clearTimeout(timeoutId);
+          continue;
+        }
+
+        if (!response || !response.ok || !response.body) {
+          clearTimeout(timeoutId);
+          continue;
+        }
+
+        const reader = response.body.getReader();
+        let fileReceived = 0;
+        let lastSampleTime = performance.now();
+        let lastSampleBytes = 0;
+
+        try {
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            const chunkBytes = value?.byteLength ?? value?.length ?? 0;
+            fileReceived += chunkBytes;
+            totalBytes += chunkBytes;
+
+            const now = performance.now();
+            const deltaSec = (now - lastSampleTime) / 1000;
+            if (deltaSec >= 0.12) { // update UI ~ every 120ms
+              const bytesDelta = fileReceived - lastSampleBytes;
+              const instBps = bytesDelta / deltaSec;
+              const instMbps = (instBps * 8) / (1024 * 1024);
+              displaySpeed.value = Math.round(instMbps * 10) / 10;
+              needleRotation.value = calculateNeedleRotation(instMbps);
+
+              lastSampleTime = now;
+              lastSampleBytes = fileReceived;
+
+              progress = Math.min(80, progress + 2);
+              testProgress.value = progress;
+            }
+          }
+        } catch (err) {
+          // stream read failure -> move on
+        } finally {
+          clearTimeout(timeoutId);
+          const fileSeconds = Math.max(0.001, (performance.now() - start) / 1000);
+          totalSeconds += fileSeconds;
+        }
+
+        // stop early if we have good data
+        if (totalSeconds >= 1.5 && totalBytes >= 200 * 1024) break;
+      }
+
+      if (totalSeconds <= 0 || totalBytes <= 0) {
+        throw new Error('Download failed (likely CORS or server blocking range/streaming).');
+      }
+
+      const finalMbps = (totalBytes * 8) / (totalSeconds * 1024 * 1024);
+      const rounded = Math.round(finalMbps * 10) / 10;
+      downloadSpeed.value = rounded + ' Mbps';
+      displaySpeed.value = rounded;
+      needleRotation.value = calculateNeedleRotation(rounded);
+      testProgress.value = Math.min(90, testProgress.value + 10);
+      return rounded;
+    };
+
+    // --- upload measurement: POST binary blobs (use pre-generated buffers)
+    const measureUploadSpeed = async () => {
+      currentTestType.value = 'Upload';
+      uploadSpeed.value = '--';
+      displaySpeed.value = 0;
+      needleRotation.value = -90;
+
+      const endpoints = [
+        'https://httpbin.org/post',
+        'https://postman-echo.com/post'
+      ];
+
+      let totalBytes = 0;
+      let totalSeconds = 0;
+      let progress = testProgress.value || 0;
+
+      for (const kb of sizesKB) {
+        const arr = uploadBuffers[kb];
+        if (!arr) continue;
+        const blob = new Blob([arr], { type: 'application/octet-stream' });
+        let success = false;
+
+        for (const ep of endpoints) {
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 25000);
+          const start = performance.now();
+          try {
+            const resp = await fetch(ep, {
+              method: 'POST',
+              body: blob,
+              headers: { 'Content-Type': 'application/octet-stream' },
+              signal: controller.signal
+            });
+            clearTimeout(timeoutId);
+            if (!resp.ok) continue;
+            const took = Math.max(0.001, (performance.now() - start) / 1000);
+            totalBytes += blob.size;
+            totalSeconds += took;
+
+            // instantaneous snapshot
+            const instMbps = (blob.size * 8) / (took * 1024 * 1024);
+            displaySpeed.value = Math.round(instMbps * 10) / 10;
+            needleRotation.value = calculateNeedleRotation(instMbps);
+
+            progress = Math.min(100, progress + Math.min(20, Math.round((kb / sizesKB[sizesKB.length - 1]) * 20)));
+            testProgress.value = progress;
+
+            success = true;
+            break;
+          } catch (err) {
+            clearTimeout(timeoutId);
+            continue;
+          }
+        }
+
+        if (!success) {
+          // try next size; don't bail immediately since some endpoints may reject larger/smaller posts
+          continue;
+        }
+
+        if (totalSeconds >= 1.5 && totalBytes >= 250 * 1024) break;
+      }
+
+      if (totalSeconds <= 0 || totalBytes <= 0) {
+        throw new Error('Upload failed (CORS / server rejection / blocked).');
+      }
+
+      const finalMbps = (totalBytes * 8) / (totalSeconds * 1024 * 1024);
+      const rounded = Math.round(finalMbps * 10) / 10;
+      uploadSpeed.value = rounded + ' Mbps';
+      displaySpeed.value = rounded;
+      needleRotation.value = calculateNeedleRotation(rounded);
+      testProgress.value = 100;
+      return rounded;
+    };
+
+    // --- orchestrator
+    const startTest = async () => {
+      if (isTestRunning.value) return;
+      isTestRunning.value = true;
+      testProgress.value = 0;
+      downloadSpeed.value = '--';
+      uploadSpeed.value = '--';
+      pingValue.value = '--';
+      displaySpeed.value = 0;
+      needleRotation.value = -90;
+      errorMessage.value = '';
+      currentTestType.value = 'Starting';
+
+      try {
+        // Ping
+        await measurePing();
+        await new Promise((r) => setTimeout(r, 250));
+
+        // Download
+        await measureDownloadSpeed();
+        await new Promise((r) => setTimeout(r, 250));
+
+        // Upload
+        await measureUploadSpeed();
+
+        // Save to history
+        const result = {
+          id: Date.now(),
+          download: downloadSpeed.value,
+          upload: uploadSpeed.value,
+          ping: pingValue.value,
+          server: selectedServer.value.name,
+          date: new Date().toLocaleString()
+        };
+        testHistory.value.push(result);
+        if (testHistory.value.length > 10) testHistory.value = testHistory.value.slice(-10);
+
+        currentTestType.value = 'Complete';
+        setTimeout(() => {
+          displaySpeed.value = 0;
+          needleRotation.value = -90;
+        }, 1200);
+      } catch (err) {
+        console.error('Test failed:', err);
+        errorMessage.value = 'Test failed: ' + (err && err.message ? err.message : 'Network/CORS error. See console.');
+        currentTestType.value = 'Error';
+      } finally {
+        isTestRunning.value = false;
+        setTimeout(() => {
+          testProgress.value = 0;
+          if (!isTestRunning.value) currentTestType.value = 'Ready';
+        }, 1500);
+      }
+    };
+
+    onMounted(() => {
+      selectedServer.value = servers.value[0];
+    });
+
+    return {
+      isTestRunning,
+      testProgress,
+      currentTestType,
+      downloadSpeed,
+      uploadSpeed,
+      pingValue,
+      displaySpeed,
+      needleRotation,
+      servers,
+      selectedServer,
+      testHistory,
+      errorMessage,
+      startTest
+    };
+  }
+}).mount('#app');
+</script>
+
+
+</body>
+</html>
